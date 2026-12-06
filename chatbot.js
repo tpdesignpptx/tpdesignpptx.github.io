@@ -8,7 +8,7 @@ var API_CHAT   = "https://script.google.com/macros/s/AKfycbyPJGScNrf-RRNChRGa2oF
 var API_BAN_IP = "https://script.google.com/macros/s/AKfycbxkUi-99oRSdjiyacmpXyv_hkFCXEavfaTbntAHaBeTjvcQz3xNTeKCxKQTW6n9WqGQ/exec";
 var MIN_CONNECT_MS = 3500;   /* màn hình "đang kết nối" hiển thị tối thiểu */
 var POLL_LIVE = 2500, POLL_IDLE = 6000;
-var GREETING = "Xin chào! 😊 Mình là trợ lý AI của TP DESIGN PPTX. Mình có thể giúp gì cho bạn nè? ✨";
+var GREETING = "Hello bạn! 👋 Mình là trợ lý AI của TP DESIGN PPTX nè. Bạn đang cần slide hay poster cho dịp nào, kể mình nghe để mình gợi ý liền nha ✨";
 var FALLBACK_TXT = "Hiện chưa có nhân viên nhận hỗ trợ nên trợ lý AI sẽ hỗ trợ bạn trước nhé 🙏. Yêu cầu của bạn đã được gửi tới nhân viên, khi nhân viên trực tuyến trở lại mình sẽ báo để bạn kết nối lại.";
 
 /* Các trạng thái hiển thị lần lượt khi AI đang xử lý (mỗi lần chỉ hiện MỘT dòng + dấu "..." nhấp nháy).
@@ -16,6 +16,7 @@ var FALLBACK_TXT = "Hiện chưa có nhân viên nhận hỗ trợ nên trợ l�
 var PG_STEPS = [
   "Đang xem xét yêu cầu của bạn",
   "Đang xử lí thông tin",
+  "Đang kiểm tra cơ sở dữ liệu",
   "Đang hiểu vấn đề cần giải quyết",
   "Đang xem xét câu trả lời phù hợp cho bạn"
 ];
@@ -82,6 +83,7 @@ css.textContent = [
 ".tpc-lb{position:absolute;inset:0;z-index:7;display:none;flex-direction:column;background:rgba(10,12,28,.99)}.tpc-lb.show{display:flex;animation:tpcFade .25s}.tpc-lb-h{display:flex;align-items:center;gap:10px;padding:13px 15px;border-bottom:1px solid rgba(255,255,255,.08);flex-shrink:0}.tpc-lb-t{flex:1;min-width:0;font-size:13.5px;font-weight:800}.tpc-lb-b{flex:1;overflow-y:auto;padding:12px 14px}.tpc-lbw{border-radius:14px;overflow:hidden;background:rgba(255,255,255,.04)}.tpc-lbw img{height:auto;max-height:240px;object-fit:contain}",
 ".tpc-th{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}.tpc-th img{width:54px;height:40px;object-fit:cover;border-radius:8px;border:2px solid rgba(255,255,255,.12);cursor:pointer;pointer-events:auto}.tpc-th img.active{border-color:#00d4ff}",
 ".tpc-lb-m{margin-top:10px;font-size:11.5px;color:#00d4ff;font-weight:600}.tpc-lb-d{margin-top:6px;font-size:12.5px;line-height:1.65;color:rgba(240,242,255,.8);white-space:pre-wrap}.tpc-lb-n{margin-top:12px;font-size:10.5px;color:rgba(240,242,255,.4)}.tpc-lb .tpc-act a{text-decoration:none;display:inline-block}",
+".tpc-det{margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.22);text-align:left;font-size:12px;line-height:1.7;font-weight:600;color:#fff}.tpc-det b{color:#ffc2cd;font-weight:800}",
 "@keyframes tpcSpin{to{transform:rotate(360deg)}}@keyframes tpcDot{0%,60%,100%{opacity:.3;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}@keyframes tpcFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}@keyframes tpcUp{from{opacity:0;transform:translateY(12px) scale(.9)}to{opacity:1;transform:none}}@keyframes tpcFade{from{opacity:0}to{opacity:1}}@keyframes tpcPing{0%,100%{transform:scale(1)}50%{transform:scale(1.3)}}",
 "@media(max-width:640px){.tpc-bubble{right:14px;bottom:78px;max-width:165px}.tpc-fab{right:14px;bottom:14px;width:56px;height:56px}.tpc-panel{right:10px;left:10px;bottom:82px;width:auto;height:min(68vh,560px)}.tpc-in input{font-size:16px}}"
 ].join("\n");
@@ -99,7 +101,7 @@ host.innerHTML =
   '<div class="tpc-in"><input id="tpcInput" type="text" maxlength="500" placeholder="Nhập câu hỏi của bạn…" aria-label="Nhập câu hỏi" autocomplete="off"><button class="tpc-send" id="tpcSend" aria-label="Gửi"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 8h11M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>' +
   '<div class="tpc-conn" id="tpcConn" role="status" aria-live="polite"><div class="tpc-conn-in"><div class="tpc-spin"></div><div class="tpc-conn-t">Đang kết nối với nhân viên<span>.</span><span>.</span><span>.</span></div><div class="tpc-queue">Số thứ tự hàng đợi của bạn<b id="tpcQ">#…</b></div><p class="tpc-conn-s">Vui lòng giữ cửa sổ này mở. Nếu chưa có nhân viên nhận, trợ lý AI sẽ hỗ trợ bạn trước.</p><button class="tpc-b g" id="tpcCancel">Hủy kết nối</button></div></div>' +
   '<div class="tpc-lb" id="tpcLb"><div class="tpc-lb-h"><div class="tpc-lb-t" id="tpcLbTitle"></div><button class="tpc-x" id="tpcLbClose" aria-label="Đóng">✕</button></div><div class="tpc-lb-b"><div class="tpc-wm tpc-lbw"><img id="tpcLbImg" alt=""></div><div class="tpc-th" id="tpcLbTh"></div><div class="tpc-lb-m" id="tpcLbMeta"></div><p class="tpc-lb-d" id="tpcLbDesc"></p><div class="tpc-act" id="tpcLbAct"></div><p class="tpc-lb-n">Ảnh xem trước có watermark và thuộc bản quyền TP DESIGN PPTX.</p></div></div>' +
-  '<div class="tpc-lock" id="tpcLock" role="alert"><div><div style="font-size:38px">🚫</div><div style="font-size:12px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#ffc2cd;margin:8px 0">Tạm khóa</div><p style="font-size:13.5px;font-weight:600;line-height:1.65">Yêu cầu của bạn đã bị từ chối do không tuân thủ quy định sử dụng. Vui lòng thử lại sau 24 giờ.</p></div></div>' +
+  '<div class="tpc-lock" id="tpcLock" role="alert"><div><div style="font-size:38px">🚫</div><div style="font-size:12px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#ffc2cd;margin:8px 0">Tạm khóa</div><div id="tpcLockChk" style="display:none;align-items:center;justify-content:center;font-size:13.5px;font-weight:700"><span>Đang kiểm tra cơ sở dữ liệu</span><span class="tpc-d3"><i></i><i></i><i></i></span></div><div id="tpcLockRes"><p style="font-size:13.5px;font-weight:600;line-height:1.65">Rất tiếc, khung chat tạm khóa 24 giờ vì tin nhắn của bạn chưa phù hợp với quy định sử dụng 🙏</p><div class="tpc-det" id="tpcLockDet"></div></div></div></div>' +
 '</div>';
 document.body.appendChild(host);
 
@@ -329,26 +331,54 @@ function cancelHandoff() {
 }
 
 /* ---------- Bộ lọc nội dung + khóa 24 giờ (giữ cơ chế cũ, dùng chung Sheet chặn IP) ---------- */
-var BLOCK_KEY = "tp_chat_block_until", BLOCK_IP_KEY = "tp_chat_block_ip", BLOCK_MS = 24 * 60 * 60 * 1000;
+var BLOCK_KEY = "tp_chat_block_until", BLOCK_IP_KEY = "tp_chat_block_ip", BLOCK_INFO_KEY = "tp_chat_block_info", BLOCK_MS = 24 * 60 * 60 * 1000;
+var CAT_MORAL = "không chuẩn mực đạo đức (thô tục / 18+)", CAT_POL = "nội dung chính trị";
 var BAD_PLAIN = ["dm","dmm","dcm","dcmm","vcl","vkl","vl","cc","cl","clgt","dit","dit me","sex","porn","xxx","chinh tri"];
 var BAD_ACCENT = ["đụ","đụ má","lồn","cặc","cứt","chó","vãi","ngu","đéo","đĩ"];
 var banSynced = false, unlockT = null, myIP = "";
-function isViolation(text) {
+/* Trả về {word, cat} của từ khóa vi phạm đầu tiên tìm thấy, hoặc null nếu tin nhắn sạch */
+function violationInfo(text) {
   var raw = s(text).toLowerCase().normalize("NFC");
-  if (raw.indexOf("18+") !== -1) return true;
+  if (raw.indexOf("18+") !== -1) return { word: "18+", cat: CAT_MORAL };
   var pad = " " + raw.replace(/[.,!?;:"'`()\[\]{}<>\/\\|@#$%^&*_=~\-]+/g, " ").replace(/\s+/g, " ").trim() + " ", i;
-  for (i = 0; i < BAD_ACCENT.length; i++) if (pad.indexOf(" " + BAD_ACCENT[i] + " ") !== -1) return true;
+  for (i = 0; i < BAD_ACCENT.length; i++) if (pad.indexOf(" " + BAD_ACCENT[i] + " ") !== -1) return { word: BAD_ACCENT[i], cat: CAT_MORAL };
   var pl = " " + norm(text) + " ";
-  for (i = 0; i < BAD_PLAIN.length; i++) if (pl.indexOf(" " + BAD_PLAIN[i] + " ") !== -1) return true;
-  return false;
+  for (i = 0; i < BAD_PLAIN.length; i++) if (pl.indexOf(" " + BAD_PLAIN[i] + " ") !== -1) return { word: BAD_PLAIN[i], cat: BAD_PLAIN[i] === "chinh tri" ? CAT_POL : CAT_MORAL };
+  return null;
 }
+function isViolation(text) { return !!violationInfo(text); }
 function blockedUntil() { try { var v = parseInt(localStorage.getItem(BLOCK_KEY) || "0", 10); return v > Date.now() ? v : 0; } catch (e) { return 0; } }
 function applyLock(until) {
-  $("tpcLock").classList.add("show"); var i = $("tpcInput"); i.value = ""; i.disabled = true; i.placeholder = "Đã tạm khóa"; $("tpcSend").disabled = true;
+  $("tpcLock").classList.add("show"); showLockDetails(until); var i = $("tpcInput"); i.value = ""; i.disabled = true; i.placeholder = "Đã tạm khóa"; $("tpcSend").disabled = true;
   clearTimeout(unlockT); unlockT = setTimeout(releaseLock, Math.max(1000, Math.min(until - Date.now(), 2147483000)));
 }
+/* Màn hình khóa: hiện "Đang kiểm tra cơ sở dữ liệu…" rồi nêu rõ từ khóa cấm + lý do (nhớ từ localStorage, đối chiếu thêm với server) */
+var lockShownFor = 0;
+function readBlockInfo() { try { return JSON.parse(localStorage.getItem(BLOCK_INFO_KEY) || "null") || {}; } catch (e) { return {}; } }
+function fmtT(t) { var d = new Date(Number(t)); function p(n) { return ("0" + n).slice(-2); } return p(d.getHours()) + ":" + p(d.getMinutes()) + " " + p(d.getDate()) + "/" + p(d.getMonth() + 1) + "/" + d.getFullYear(); }
+async function showLockDetails(until) {
+  if (lockShownFor === until) return;
+  lockShownFor = until;
+  var chk = $("tpcLockChk"), res = $("tpcLockRes"), det = $("tpcLockDet");
+  chk.style.display = "flex"; res.style.display = "none";
+  var t0 = Date.now(), info = readBlockInfo();
+  try {
+    var r = await api({ action: "lockinfo", sid: sid }, 8000);
+    if (r && r.locked) info = { word: r.word || info.word, cat: r.cat || info.cat, at: r.at || info.at };
+  } catch (e) {}
+  await wait(Math.max(0, 1600 - (Date.now() - t0)));
+  det.innerHTML = "";
+  function line(label, val) { var d = document.createElement("div"), b = document.createElement("b"); b.textContent = label + ": "; d.appendChild(b); d.appendChild(document.createTextNode(val)); det.appendChild(d); }
+  if (info.word) line("Từ khóa bị cấm", "“" + info.word + "”");
+  line("Lý do", info.cat ? "tin nhắn thuộc nhóm " + info.cat : "tin nhắn có từ ngữ không tuân thủ quy định sử dụng");
+  if (info.at) line("Khóa lúc", fmtT(info.at));
+  line("Tự mở lại lúc", fmtT(until));
+  if (!info.word) { var n = document.createElement("div"); n.style.opacity = ".8"; n.textContent = "Hệ thống nhận ra thiết bị/mạng của bạn đang trong thời gian tạm khóa."; det.appendChild(n); }
+  chk.style.display = "none"; res.style.display = "block";
+}
 function releaseLock() {
-  try { localStorage.removeItem(BLOCK_KEY); localStorage.removeItem(BLOCK_IP_KEY); } catch (e) {}
+  lockShownFor = 0;
+  try { localStorage.removeItem(BLOCK_KEY); localStorage.removeItem(BLOCK_IP_KEY); localStorage.removeItem(BLOCK_INFO_KEY); } catch (e) {}
   $("tpcLock").classList.remove("show"); $("tpcInput").disabled = false; $("tpcInput").placeholder = "Nhập câu hỏi của bạn…"; $("tpcSend").disabled = false;
 }
 async function getIP() {
@@ -364,10 +394,15 @@ async function getIP() {
   }
   return "";
 }
-async function triggerBlock(text) {
+async function triggerBlock(text, vi) {
   var until = Date.now() + BLOCK_MS;
-  try { localStorage.setItem(BLOCK_KEY, String(until)); } catch (e) {}
+  vi = vi || violationInfo(text) || {};
+  try {
+    localStorage.setItem(BLOCK_KEY, String(until));
+    localStorage.setItem(BLOCK_INFO_KEY, JSON.stringify({ word: vi.word || "", cat: vi.cat || "", at: Date.now() }));
+  } catch (e) {}
   applyLock(until);
+  api({ action: "report", sid: sid, word: vi.word || "", cat: vi.cat || "", text: s(text).slice(0, 200) }, 10000).catch(function () {});   /* để server cũng nhớ phiên này */
   for (var k = 0; k < 3; k++) {
     try {
       var ip = await getIP();
@@ -398,7 +433,8 @@ async function submit(text) {
   text = s(text != null ? text : inp.value).trim().slice(0, 500);
   if (!text || busy || mode === "waiting") return;
   inp.value = "";
-  if (isViolation(text)) { triggerBlock(text); return; }
+  var vi = violationInfo(text);
+  if (vi) { triggerBlock(text, vi); return; }
   if (curType) curType.finish();
   addMsg(text, "user"); markUsed();
   if (mode !== "human" && wantsHuman(text)) { offerHuman(); return; }
@@ -410,6 +446,13 @@ async function submit(text) {
       progStart();
       var r = await api({ action: "chat", sid: sid, text: text, since: since }, 55000);
       await progFinish();
+      if (r.locked && r.until) {   /* server phát hiện vi phạm mà bộ lọc trình duyệt bỏ sót */
+        try {
+          localStorage.setItem(BLOCK_KEY, String(r.until));
+          localStorage.setItem(BLOCK_INFO_KEY, JSON.stringify({ word: r.word || "", cat: r.cat || "", at: r.at || Date.now() }));
+        } catch (e) {}
+        applyLock(r.until); return;
+      }
       if (r.reply) { await typeMsg(r.reply, "bot"); renderCards(r.cards); }
       applyState(r);
       if (r.needHuman && mode === "bot") offerHuman();
