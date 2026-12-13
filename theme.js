@@ -4,7 +4,7 @@
 (function () {
 "use strict";
 
-var API_THEME = "https://script.google.com/macros/s/AKfycbzLtTnLalDaUgBICr_nX7g5k13FQ7EwOSHzEiwCRsYiUyv9Vev69emAZIUK-aHLOvHj/exec";   /* URL /exec của Apps Script đọc ô A1 (và B1 nếu muốn dòng chữ riêng) */
+var API_THEME = "https://script.google.com/macros/s/AKfycbwgdI4eSjGdOPXFfxOi3WyiGg10fFx2t_7a0eT5SF1rBBeDnAyQ8N9faCHekRWx_PHmxw/exec";   /* URL /exec của Apps Script đọc ô A1 (và B1 nếu muốn dòng chữ riêng) */
 var CACHE_KEY = "tp_theme_v2";
 var POLL_MS   = 60000;                     /* web tự kiểm tra Sheet mỗi 60 giây */
 
@@ -166,6 +166,12 @@ function injectCSS() {
     "@media(min-width:1340px){.dc-lantern{display:block}}",
     ".dc-branch{position:fixed;left:0;bottom:0;width:230px;z-index:4;pointer-events:none;transform-origin:0 100%;animation:dcSway 6s ease-in-out infinite;filter:drop-shadow(0 4px 8px rgba(0,0,0,.35))}.dc-branch svg{display:block;width:100%;height:auto}",
     "@media(max-width:640px){.dc-branch{width:130px}}",
+    /* bầu trời sao: sao nhấp nháy + sao 4 cánh + sao băng */
+    ".dc-stars{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}",
+    ".dc-star{position:absolute;border-radius:50%;background:#fff;animation:dcTwinkle var(--d,3s) ease-in-out infinite}",
+    ".dc-sparkle{position:absolute;width:var(--s);height:var(--s);background:currentColor;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);animation:dcTwinkle var(--d,3s) ease-in-out infinite;filter:drop-shadow(0 0 6px currentColor)}",
+    ".dc-shoot{position:absolute;width:130px;height:2px;border-radius:2px;background:linear-gradient(90deg,rgba(255,255,255,0),#fff);opacity:0;transform:rotate(35deg);animation:dcShoot 8s linear infinite}",
+    "@keyframes dcShoot{0%{opacity:0;transform:translate(0,0) rotate(35deg)}2%{opacity:1}12%{opacity:0;transform:translate(380px,266px) rotate(35deg)}100%{opacity:0}}",
     "@keyframes dcTwinkle{0%,100%{opacity:1;filter:brightness(1.15)}50%{opacity:.3;filter:brightness(.7)}}",
     "@keyframes dcSwing{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}",
     "@keyframes dcSway{0%,100%{transform:rotate(-1.2deg)}50%{transform:rotate(1.2deg)}}",
@@ -207,6 +213,27 @@ function addBaubles() {
 }
 function addLanterns() {
   ["l1", "l2", "r1", "r2"].forEach(function (c) { document.body.appendChild(mk("div", "dc-lantern " + c, lanternSVG())); });
+}
+
+function addStars(sparkleColor) {
+  var w = mk("div", "dc-stars"), small = window.innerWidth < 640, i, e;
+  for (i = 0; i < (small ? 40 : 85); i++) {
+    e = document.createElement("span"); e.className = "dc-star";
+    var z = rnd(1, 2.8).toFixed(1);
+    e.style.cssText = "left:" + rnd(0, 100).toFixed(1) + "%;top:" + rnd(0, 100).toFixed(1) + "%;width:" + z + "px;height:" + z + "px;--d:" + rnd(2, 5).toFixed(1) + "s;animation-delay:-" + rnd(0, 5).toFixed(1) + "s;opacity:" + rnd(.5, 1).toFixed(2);
+    w.appendChild(e);
+  }
+  for (i = 0; i < (small ? 6 : 12); i++) {
+    e = document.createElement("span"); e.className = "dc-sparkle";
+    e.style.cssText = "left:" + rnd(3, 97).toFixed(1) + "%;top:" + rnd(4, 92).toFixed(1) + "%;--s:" + rnd(10, 20).toFixed(0) + "px;--d:" + rnd(2.5, 4.5).toFixed(1) + "s;animation-delay:-" + rnd(0, 4).toFixed(1) + "s;color:" + sparkleColor;
+    w.appendChild(e);
+  }
+  for (i = 0; i < 3; i++) {
+    e = document.createElement("span"); e.className = "dc-shoot";
+    e.style.cssText = "left:" + rnd(0, 55).toFixed(0) + "%;top:" + rnd(2, 35).toFixed(0) + "%;animation-delay:" + (i * 2.7 + rnd(0, 2)).toFixed(1) + "s;animation-duration:" + rnd(7, 11).toFixed(1) + "s";
+    w.appendChild(e);
+  }
+  document.body.appendChild(w);
 }
 
 /* ======================= Hiệu ứng canvas: tuyết / hoa rơi / pháo hoa ======================= */
@@ -336,13 +363,13 @@ function apply(key, msg) {
   setTexts(cfg, msg);
 
   if (key === "noel") {
-    addLights(["#ff4d4d", "#ffd166", "#2ecc71", "#4cc9f0", "#ff7bd5"]);
+    addStars("#ffe9a8");
     addHat(); addBaubles();
     document.body.appendChild(mk("div", "dc-ground"));
     document.body.appendChild(mk("div", "dc-tree", treeSVG()));
     startFx("noel");
   } else if (key === "tet") {
-    addLights(["#ff3b30", "#ffc933", "#ff3b30", "#ffe08a"]);
+    addStars("#ffd966");
     addLanterns();
     document.body.appendChild(mk("div", "dc-branch", branchSVG()));
     startFx("tet");
