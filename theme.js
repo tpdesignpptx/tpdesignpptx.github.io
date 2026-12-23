@@ -4,7 +4,7 @@
 (function () {
 "use strict";
 
-var API_THEME = "https://script.google.com/macros/s/AKfycbwgdI4eSjGdOPXFfxOi3WyiGg10fFx2t_7a0eT5SF1rBBeDnAyQ8N9faCHekRWx_PHmxw/exec";   /* URL /exec của Apps Script đọc ô A1 (và B1 nếu muốn dòng chữ riêng) */
+var API_THEME = "DÁN_URL_EXEC_VÀO_ĐÂY";   /* URL /exec của Apps Script đọc ô A1 (và B1 nếu muốn dòng chữ riêng) */
 var CACHE_KEY = "tp_theme_v2";
 var POLL_MS   = 60000;                     /* web tự kiểm tra Sheet mỗi 60 giây */
 
@@ -12,6 +12,8 @@ function s(v) { return v == null ? "" : String(v); }
 function isUrl(u) { return /^https?:\/\//i.test(s(u).trim()); }
 function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
 function rnd(a, b) { return a + Math.random() * (b - a); }
+/* Máy yếu / điện thoại: tự giảm số hiệu ứng cho mượt */
+var LITE = (navigator.hardwareConcurrency || 8) <= 4 || window.innerWidth < 640;
 
 /* ======================= Cấu hình các theme ======================= */
 var THEMES = {
@@ -152,27 +154,28 @@ function injectCSS() {
     /* mũ Noel ở logo */
     ".dc-hat{position:absolute;left:-9px;top:-14px;width:34px;height:30px;transform:rotate(-18deg);pointer-events:none;z-index:3;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}.dc-hat svg{display:block;width:100%;height:100%}",
     /* cây thông + nền tuyết */
-    ".dc-tree{position:fixed;left:12px;bottom:12px;width:82px;z-index:4;pointer-events:none;filter:drop-shadow(0 6px 10px rgba(0,0,0,.4))}.dc-tree svg{display:block;width:100%;height:auto}.dc-tb{animation:dcTwinkle 1.5s ease-in-out infinite}",
+    ".dc-tree{position:fixed;left:12px;bottom:12px;width:82px;z-index:4;pointer-events:none}.dc-tree svg{display:block;width:100%;height:auto}.dc-tb{animation:dcTwinkle 1.5s ease-in-out infinite}",
     ".dc-ground{position:fixed;left:0;right:0;bottom:0;height:24px;z-index:2;pointer-events:none;opacity:.92;background:radial-gradient(circle 16px at 18px 100%,#eef6ff 97%,transparent) 0 0/36px 100% repeat-x,linear-gradient(#eef6ff,#eef6ff) 0 100%/100% 8px no-repeat}",
     /* quả châu đung đưa ở hero */
+    "@media(max-width:640px){.dc-tree{display:none}.dc-ground{height:10px;opacity:.85}}",
     ".dc-baubles{position:absolute;right:6%;top:-8px;display:flex;gap:22px;align-items:flex-start;pointer-events:none;z-index:2}",
     ".dc-bauble{display:flex;flex-direction:column;align-items:center;transform-origin:50% 0;animation:dcSwing 3.6s ease-in-out infinite}.dc-bauble:nth-child(2n){animation-duration:4.2s}",
     ".dc-bauble u{display:block;width:1px;height:var(--h);background:rgba(255,255,255,.55);text-decoration:none}",
     ".dc-bauble b{display:block;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.9),rgba(255,255,255,0) 30%),var(--c);box-shadow:inset -3px -4px 7px rgba(0,0,0,.3),0 4px 12px rgba(0,0,0,.35)}",
     "@media(max-width:720px){.dc-baubles{display:none}}",
     /* đèn lồng + cành mai (Tết) */
-    ".dc-lantern{position:fixed;z-index:102;pointer-events:none;display:none;transform-origin:50% 0;animation:dcSwing 4.4s ease-in-out infinite;filter:drop-shadow(0 0 14px rgba(255,70,40,.55))}.dc-lantern svg{display:block;width:100%;height:auto}",
+    ".dc-lantern{position:fixed;z-index:102;pointer-events:none;display:none;transform-origin:50% 0;animation:dcSwing 4.4s ease-in-out infinite;will-change:transform}.dc-lantern svg{display:block;width:100%;height:auto}",
     ".dc-lantern.l1{left:12px;top:0;width:56px}.dc-lantern.l2{left:76px;top:-20px;width:44px;animation-delay:-1.2s}.dc-lantern.r1{right:12px;top:0;width:56px;animation-delay:-.6s}.dc-lantern.r2{right:76px;top:-20px;width:44px;animation-delay:-2s}",
     "@media(min-width:1340px){.dc-lantern{display:block}}",
-    ".dc-branch{position:fixed;left:0;bottom:0;width:230px;z-index:4;pointer-events:none;transform-origin:0 100%;animation:dcSway 6s ease-in-out infinite;filter:drop-shadow(0 4px 8px rgba(0,0,0,.35))}.dc-branch svg{display:block;width:100%;height:auto}",
+    ".dc-branch{position:fixed;left:0;bottom:0;width:230px;z-index:4;pointer-events:none;transform-origin:0 100%;animation:dcSway 6s ease-in-out infinite;will-change:transform}.dc-branch svg{display:block;width:100%;height:auto}",
     "@media(max-width:640px){.dc-branch{width:130px}}",
     /* bầu trời sao: sao nhấp nháy + sao 4 cánh + sao băng */
     ".dc-stars{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}",
     ".dc-star{position:absolute;border-radius:50%;background:#fff;animation:dcTwinkle var(--d,3s) ease-in-out infinite}",
-    ".dc-sparkle{position:absolute;width:var(--s);height:var(--s);background:currentColor;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);animation:dcTwinkle var(--d,3s) ease-in-out infinite;filter:drop-shadow(0 0 6px currentColor)}",
+    ".dc-sparkle{position:absolute;width:var(--s);height:var(--s);background:currentColor;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);animation:dcTwinkle var(--d,3s) ease-in-out infinite}",
     ".dc-shoot{position:absolute;width:130px;height:2px;border-radius:2px;background:linear-gradient(90deg,rgba(255,255,255,0),#fff);opacity:0;transform:rotate(35deg);animation:dcShoot 8s linear infinite}",
     "@keyframes dcShoot{0%{opacity:0;transform:translate(0,0) rotate(35deg)}2%{opacity:1}12%{opacity:0;transform:translate(380px,266px) rotate(35deg)}100%{opacity:0}}",
-    "@keyframes dcTwinkle{0%,100%{opacity:1;filter:brightness(1.15)}50%{opacity:.3;filter:brightness(.7)}}",
+    "@keyframes dcTwinkle{0%,100%{opacity:1}50%{opacity:.3}}",
     "@keyframes dcSwing{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}",
     "@keyframes dcSway{0%,100%{transform:rotate(-1.2deg)}50%{transform:rotate(1.2deg)}}",
     "@keyframes dcShine{0%{background-position:0% 50%}100%{background-position:100% 50%}}",
@@ -217,18 +220,18 @@ function addLanterns() {
 
 function addStars(sparkleColor) {
   var w = mk("div", "dc-stars"), small = window.innerWidth < 640, i, e;
-  for (i = 0; i < (small ? 40 : 85); i++) {
+  for (i = 0; i < (LITE ? 28 : 60); i++) {
     e = document.createElement("span"); e.className = "dc-star";
     var z = rnd(1, 2.8).toFixed(1);
     e.style.cssText = "left:" + rnd(0, 100).toFixed(1) + "%;top:" + rnd(0, 100).toFixed(1) + "%;width:" + z + "px;height:" + z + "px;--d:" + rnd(2, 5).toFixed(1) + "s;animation-delay:-" + rnd(0, 5).toFixed(1) + "s;opacity:" + rnd(.5, 1).toFixed(2);
     w.appendChild(e);
   }
-  for (i = 0; i < (small ? 6 : 12); i++) {
+  for (i = 0; i < (LITE ? 4 : 8); i++) {
     e = document.createElement("span"); e.className = "dc-sparkle";
     e.style.cssText = "left:" + rnd(3, 97).toFixed(1) + "%;top:" + rnd(4, 92).toFixed(1) + "%;--s:" + rnd(10, 20).toFixed(0) + "px;--d:" + rnd(2.5, 4.5).toFixed(1) + "s;animation-delay:-" + rnd(0, 4).toFixed(1) + "s;color:" + sparkleColor;
     w.appendChild(e);
   }
-  for (i = 0; i < 3; i++) {
+  for (i = 0; i < (LITE ? 1 : 2); i++) {
     e = document.createElement("span"); e.className = "dc-shoot";
     e.style.cssText = "left:" + rnd(0, 55).toFixed(0) + "%;top:" + rnd(2, 35).toFixed(0) + "%;animation-delay:" + (i * 2.7 + rnd(0, 2)).toFixed(1) + "s;animation-duration:" + rnd(7, 11).toFixed(1) + "s";
     w.appendChild(e);
@@ -283,7 +286,7 @@ function drawPart(p) {
   cx.restore();
 }
 function burst() {
-  var x = rnd(W * .1, W * .9), y = rnd(H * .1, H * .42), h = pick([0, 10, 45, 50, 330]), n = W < 640 ? 34 : 56;
+  var x = rnd(W * .1, W * .9), y = rnd(H * .1, H * .42), h = pick([0, 10, 45, 50, 330]), n = LITE ? 24 : 40;
   for (var i = 0; i < n; i++) {
     var a = i / n * 6.283 + rnd(-.05, .05), sp = rnd(1.2, 3);
     sparks.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, dec: rnd(.011, .02), h: h + rnd(-12, 12) });
@@ -301,12 +304,17 @@ function fireworks(t) {
   }
   cx.globalAlpha = 1; cx.globalCompositeOperation = "source-over";
 }
+var lastT = 0;
 function loop(t) {
   raf = requestAnimationFrame(loop);
+  var dt = t - lastT;
+  if (dt < 30) return;                      /* giới hạn ~30 khung hình/giây cho nhẹ máy */
+  lastT = t;
+  var k = Math.min(dt / 16.7, 3);           /* bù tốc độ để chuyển động không bị chậm lại */
   cx.clearRect(0, 0, W, H);
   for (var i = 0; i < parts.length; i++) {
     var p = parts[i];
-    p.ph += p.dph; p.x += p.vx + Math.sin(p.ph) * p.sw; p.y += p.vy; p.rot += p.vr; p.flip += .04;
+    p.ph += p.dph * k; p.x += (p.vx + Math.sin(p.ph) * p.sw) * k; p.y += p.vy * k; p.rot += p.vr * k; p.flip += .04 * k;
     if (p.x < -30) p.x = W + 20; else if (p.x > W + 30) p.x = -20;
     if (p.y > H + 20) { parts[i] = p = newPart(false); }
     drawPart(p);
@@ -318,7 +326,7 @@ function startFx(mode) {
   if (window.matchMedia && matchMedia("(prefers-reduced-motion:reduce)").matches) return;
   pMode = mode; cv = mk("canvas", "dc-canvas"); document.body.appendChild(cv);
   cx = cv.getContext("2d"); resizeCv();
-  var n = W < 640 ? 34 : 70; parts = []; sparks = [];
+  var n = LITE ? 22 : 42; parts = []; sparks = [];
   for (var i = 0; i < n; i++) parts.push(newPart(true));
   nextFw = performance.now() + 1500; raf = requestAnimationFrame(loop);
 }
