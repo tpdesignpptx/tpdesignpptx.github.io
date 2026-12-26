@@ -4,7 +4,7 @@
 (function () {
 "use strict";
 
-var API_THEME = "DÁN_URL_EXEC_VÀO_ĐÂY";   /* URL /exec của Apps Script đọc ô A1 (và B1 nếu muốn dòng chữ riêng) */
+var API_THEME = "https://script.google.com/macros/s/AKfycbyDiobmtUiBeTWEpXMs3cIYUPIlmhMRWzyv-Lleyd39KlPZYkIOolmB-0eVfqSSrm__0g/exec";   /* URL /exec của Apps Script đọc ô A1 (và B1 nếu muốn dòng chữ riêng) */
 var CACHE_KEY = "tp_theme_v2";
 var POLL_MS   = 60000;                     /* web tự kiểm tra Sheet mỗi 60 giây */
 
