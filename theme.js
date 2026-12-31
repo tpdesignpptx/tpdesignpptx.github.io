@@ -9,6 +9,13 @@ var API_THEME = "https://script.google.com/macros/s/AKfycbz9Vl12l_O2FLo8UgyMf1SZ
 var CACHE_KEY = "tp_theme_v2";
 var POLL_MS   = 60000;                     /* web tự kiểm tra Sheet mỗi 60 giây */
 
+/* Chẩn đoán: mở  /?themedebug=1  → hiện khung trạng thái ở cuối màn hình */
+var DBG = /[?&]themedebug=/.test(location.search), dbgEl = null;
+function dbg(m) {
+  if (!DBG || !document.body) return;
+  if (!dbgEl) { dbgEl = document.createElement("div"); dbgEl.style.cssText = "position:fixed;left:8px;right:8px;bottom:8px;z-index:2147483000;background:rgba(0,0,0,.9);color:#9f9;font:12px/1.55 monospace;padding:10px 12px;border-radius:10px;white-space:pre-wrap;word-break:break-all;max-height:45vh;overflow:auto"; document.body.appendChild(dbgEl); }
+  dbgEl.textContent += m + "\n";
+}
 function s(v) { return v == null ? "" : String(v); }
 function isUrl(u) { return /^https?:\/\//i.test(s(u).trim()); }
 function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
@@ -477,13 +484,19 @@ function readCache() { try { return JSON.parse(localStorage.getItem(CACHE_KEY) |
 function writeCache(o) { try { localStorage.setItem(CACHE_KEY, JSON.stringify(o)); } catch (e) {} }
 
 async function refresh() {
-  if (!isUrl(API_THEME)) return;
+  dbg("theme.js đã chạy (bản có đếm ngược)");
+  if (!isUrl(API_THEME)) { dbg("❌ API_THEME CHƯA ĐẶT hoặc sai: " + API_THEME); return; }
+  dbg("API_THEME: " + API_THEME.slice(0, 48) + "…" + API_THEME.slice(-14) + (/\/exec(\?|$)/.test(API_THEME) ? "" : "   ⚠ phải kết thúc bằng /exec"));
   var ctrl = new AbortController(), t = setTimeout(function () { ctrl.abort(); }, 8000);
   try {
     var url = API_THEME + (API_THEME.indexOf("?") > -1 ? "&" : "?") + "t=" + Date.now();
     var t0 = Date.now();
-    var r = await (await fetch(url, { cache: "no-store", signal: ctrl.signal })).json();
+    var res = await fetch(url, { cache: "no-store", signal: ctrl.signal });
+    dbg("HTTP " + res.status);
+    var raw = await res.text(), r = null;
+    try { r = JSON.parse(raw); } catch (e2) { dbg("❌ Không phải JSON (thường do chưa đặt quyền 'Bất kỳ ai' hoặc sai URL). Nội dung: " + raw.slice(0, 140).replace(/\s+/g, " ")); }
     var t1 = Date.now();
+    if (r) dbg("mode = \"" + r.mode + "\"  → giao diện: " + themeKey(r.mode) + "\nnow: " + (r.now ? "có" : "THIẾU (chưa thay doGet mới / chưa triển khai phiên bản mới)") + "   target: " + (r.target || "(trống = giao thừa 2027)"));
     if (r && r.ok) {
       if (Number(r.now) > 0) skew = Number(r.now) - (t0 + t1) / 2;
       var key = themeKey(r.mode), msg = s(r.msg).trim();
@@ -491,7 +504,7 @@ async function refresh() {
       writeCache({ key: key, msg: msg, target: ex.target, label: ex.label, skew: skew });
       apply(key, msg, ex);
     }
-  } catch (e) {} finally { clearTimeout(t); }
+  } catch (e) { dbg("❌ Lỗi tải: " + e); } finally { clearTimeout(t); }
 }
 
 function init() {
