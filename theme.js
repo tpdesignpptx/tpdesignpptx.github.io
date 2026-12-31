@@ -1,10 +1,11 @@
-/* TP DESIGN PPTX — Giao diện theo mùa (Noel / Tết), điều khiển bằng ô A1 của Google Sheet.
+/* TP DESIGN PPTX — Giao diện theo mùa (Noel / Tết / Đếm ngược), điều khiển bằng ô A1 của Google Sheet.
+   A1 = noel | tet | đếm ngược | default.  B1 = dòng chữ chạy (tùy chọn).  C1 = ngày giờ kết thúc đếm ngược (tùy chọn).  D1 = tên sự kiện (tùy chọn).
    Cách gắn: thêm dòng  <script src="theme.js?v=1" defer></script>  ngay SAU dòng chatbot.js trong index.html.
-   Xem thử không cần Sheet:  https://tpdesignpptx.github.io/?theme=noel   hoặc   ?theme=tet            */
+   Xem thử không cần Sheet:  /?theme=noel   /?theme=tet   /?theme=countdown   (thử cảnh pháo hoa: /?theme=countdown&cd=15 = còn 15 giây) */
 (function () {
 "use strict";
 
-var API_THEME = "https://script.google.com/macros/s/AKfycbyDiobmtUiBeTWEpXMs3cIYUPIlmhMRWzyv-Lleyd39KlPZYkIOolmB-0eVfqSSrm__0g/exec";   /* URL /exec của Apps Script đọc ô A1 (và B1 nếu muốn dòng chữ riêng) */
+var API_THEME = "https://script.google.com/macros/s/AKfycbxUUi5dHn2ib9JozeoFL1MCIl96WkGrdhS_qusVSvHuZY1pG-VZuE3xIhHcxZrd5Dsqwg/exec";   /* URL /exec của Apps Script đọc ô A1 (và B1 nếu muốn dòng chữ riêng) */
 var CACHE_KEY = "tp_theme_v2";
 var POLL_MS   = 60000;                     /* web tự kiểm tra Sheet mỗi 60 giây */
 
@@ -25,14 +26,22 @@ var THEMES = {
          text: "linear-gradient(110deg,#ff6b6b,#ffd166,#2ecc71,#ff6b6b)" }
   },
   tet: {
-    color: "#1a0507",
+    color: "#150507",
     tag: "🧧 Chúc mừng năm mới",
     ticker: "🧧 Chúc mừng năm mới! TP DESIGN chúc các bạn năm mới vạn sự như ý, học tập tấn tới, công việc thuận lợi! 🌸",
-    p: { bg: "#1a0507", bg1: "#220608", bg2: "#2e0a0d", hdr: "26,5,7", a: "#ff3b30", aRGB: "255,59,48", b: "#ffc933", bRGB: "255,201,51", c: "#ff8fab", g2: "#ffc933",
-         text: "linear-gradient(110deg,#ffc933,#ff6b4a,#ff8fab,#ffc933)" }
+    p: { bg: "#150507", bg1: "#1c0709", bg2: "#290b0e", hdr: "21,5,7", a: "#e11d2e", aRGB: "225,29,46", b: "#f5c04a", bRGB: "245,192,74", c: "#ffd9a0", g2: "#f5a524",
+         text: "linear-gradient(110deg,#f5c04a,#ffe3a3,#ff6b5a,#f5c04a)" }
   }
 };
-var ALIAS = { "giang sinh": "noel", "christmas": "noel", "xmas": "noel", "noel": "noel", "tet": "tet", "tet nguyen dan": "tet", "mac dinh": "default", "default": "default", "": "default" };
+/* Chế độ đếm ngược: dùng bộ giao diện Tết (đỏ – vàng đồng, pháo hoa) + bảng đếm ngược */
+THEMES.countdown = {
+  look: "tet", color: THEMES.tet.color,
+  tag: "🎆 Đếm ngược năm mới 2027",
+  ticker: "🎆 Chào đón năm mới 2027! TP DESIGN chúc các bạn một năm mới bình an, thành công và thật nhiều niềm vui! 🧧",
+  p: THEMES.tet.p
+};
+var DEFAULT_TARGET = Date.parse("2027-01-01T00:00:00+07:00");   /* 0h ngày 1/1/2027 giờ Việt Nam */
+var ALIAS = { "giang sinh": "noel", "christmas": "noel", "xmas": "noel", "noel": "noel", "tet": "tet", "tet nguyen dan": "tet", "dem nguoc": "countdown", "countdown": "countdown", "nam moi": "countdown", "new year": "countdown", "2027": "countdown", "dem nguoc nam moi": "countdown", "mac dinh": "default", "default": "default", "": "default" };
 function themeKey(v) {
   var k = s(v).trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/\s+/g, " ");
   k = ALIAS[k] || k;
@@ -87,6 +96,8 @@ function branchSVG() {
     buds + f + '</svg>';
 }
 
+var PATTERN_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 56"><g fill="none" stroke="#f5c04a" stroke-width="1"><path d="M28 4L52 28L28 52L4 28Z"/><circle cx="28" cy="28" r="9"/><path d="M28 4v8M28 44v8M4 28h8M44 28h8"/></g><circle cx="28" cy="28" r="2.6" fill="#f5c04a"/></svg>';
+
 /* ======================= CSS ======================= */
 var cssDone = false;
 function themeCSS(n, p) {
@@ -132,7 +143,8 @@ function themeCSS(n, p) {
     );
   } else {
     out.push(
-      t + " .card{border-color:rgba(255,201,51,.16)}",
+      t + " .card," + t + " .notice-card{border-color:rgba(245,192,74,.22)}",
+      t + " .site-header{border-bottom-color:rgba(245,192,74,.3);box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 10px 30px rgba(0,0,0,.35),0 2px 22px rgba(245,192,74,.12)}",
       t + " .tpc-fab::before{content:\"\";position:absolute;left:-10px;top:-10px;width:32px;height:32px;z-index:3;pointer-events:none;background:url(\"data:image/svg+xml," + encodeURIComponent(MAI_SVG) + "\") center/contain no-repeat;animation:dcSpinSlow 12s linear infinite;filter:drop-shadow(0 2px 4px rgba(0,0,0,.4))}"
     );
   }
@@ -175,6 +187,22 @@ function injectCSS() {
     ".dc-sparkle{position:absolute;width:var(--s);height:var(--s);background:currentColor;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);animation:dcTwinkle var(--d,3s) ease-in-out infinite}",
     ".dc-shoot{position:absolute;width:130px;height:2px;border-radius:2px;background:linear-gradient(90deg,rgba(255,255,255,0),#fff);opacity:0;transform:rotate(35deg);animation:dcShoot 8s linear infinite}",
     "@keyframes dcShoot{0%{opacity:0;transform:translate(0,0) rotate(35deg)}2%{opacity:1}12%{opacity:0;transform:translate(380px,266px) rotate(35deg)}100%{opacity:0}}",
+    ".dc-pattern{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse 70% 45% at 50% -8%,rgba(225,29,46,.30),transparent 70%)}",
+    ".dc-pattern::before{content:\"\";position:absolute;inset:0;opacity:.07;background:url(\"data:image/svg+xml," + encodeURIComponent(PATTERN_SVG) + "\") center top/56px 56px repeat}",
+    /* bảng đếm ngược */
+    ".dc-cd{position:relative;z-index:2;padding:18px 14px 0}",
+    ".dc-cd-in{position:relative;overflow:hidden;max-width:760px;margin:0 auto;text-align:center;padding:22px 18px 20px;border-radius:26px;border:1px solid rgba(245,192,74,.35);background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.03)),rgba(30,6,9,.6);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 24px 60px rgba(0,0,0,.4),0 0 60px rgba(225,29,46,.2)}",
+    ".dc-cd-in::before{content:\"\";position:absolute;left:12%;right:12%;top:0;height:2px;background:linear-gradient(90deg,transparent,#f5c04a,transparent)}",
+    ".dc-cd-eyebrow{font-size:11px;font-weight:800;letter-spacing:2.2px;color:#f5c04a;text-transform:uppercase}",
+    ".dc-cd-title{margin:6px 0 14px;font-size:clamp(18px,3.4vw,26px);font-weight:800;line-height:1.25;background:linear-gradient(110deg,#f5c04a,#ffe3a3,#ff6b5a,#f5c04a);background-size:250% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:dcShine 6s ease-in-out infinite alternate}",
+    ".dc-cd-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:520px;margin:0 auto}",
+    ".dc-cd-t{border-radius:16px;padding:12px 4px 9px;background:linear-gradient(180deg,rgba(225,29,46,.38),rgba(120,10,20,.5));border:1px solid rgba(245,192,74,.3);box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 8px 20px rgba(0,0,0,.3)}",
+    ".dc-cd-t b{display:block;font-size:clamp(28px,7vw,44px);font-weight:800;line-height:1;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 2px 14px rgba(245,192,74,.5)}",
+    ".dc-cd-t span{display:block;margin-top:6px;font-size:10.5px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#ffd9a0}",
+    ".dc-cd-t b.pop{animation:dcPop .35s ease}",
+    "@keyframes dcPop{0%{transform:scale(1.14)}100%{transform:scale(1)}}",
+    ".dc-cd-sub{margin-top:14px;font-size:13px;line-height:1.5;color:rgba(255,236,210,.88)}",
+    ".dc-cd.done .dc-cd-grid{display:none}.dc-cd.done .dc-cd-title{margin-bottom:4px;font-size:clamp(24px,5.4vw,42px)}.dc-cd.done .dc-cd-in{padding:28px 18px}",
     "@keyframes dcTwinkle{0%,100%{opacity:1}50%{opacity:.3}}",
     "@keyframes dcSwing{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}",
     "@keyframes dcSway{0%,100%{transform:rotate(-1.2deg)}50%{transform:rotate(1.2deg)}}",
@@ -240,7 +268,7 @@ function addStars(sparkleColor) {
 }
 
 /* ======================= Hiệu ứng canvas: tuyết / hoa rơi / pháo hoa ======================= */
-var cv = null, cx = null, parts = [], sparks = [], raf = 0, W = 0, H = 0, DPR = 1, pMode = "", nextFw = 0;
+var cv = null, cx = null, parts = [], sparks = [], raf = 0, W = 0, H = 0, DPR = 1, pMode = "", nextFw = 0, fwBoost = false;
 
 function resizeCv() {
   if (!cv) return;
@@ -293,7 +321,7 @@ function burst() {
   }
 }
 function fireworks(t) {
-  if (t > nextFw) { burst(); nextFw = t + rnd(2600, 5200); }
+  if (t > nextFw) { burst(); if (fwBoost) burst(); nextFw = t + (fwBoost ? rnd(500, 1100) : rnd(2600, 5200)); }
   cx.globalCompositeOperation = "lighter";
   for (var i = sparks.length - 1; i >= 0; i--) {
     var q = sparks[i];
@@ -330,10 +358,15 @@ function startFx(mode) {
   for (var i = 0; i < n; i++) parts.push(newPart(true));
   nextFw = performance.now() + 1500; raf = requestAnimationFrame(loop);
 }
+function celebrate(barrage) {
+  fwBoost = true;
+  if (!barrage || !cv) return;
+  for (var i = 0; i < 7; i++) setTimeout(function () { if (cv) burst(); }, i * 320);
+}
 function stopFx() {
   cancelAnimationFrame(raf); raf = 0;
   if (cv && cv.parentNode) cv.parentNode.removeChild(cv);
-  cv = null; cx = null; parts = []; sparks = []; pMode = "";
+  cv = null; cx = null; parts = []; sparks = []; pMode = ""; fwBoost = false;
 }
 window.addEventListener("resize", function () { if (cv) resizeCv(); });
 document.addEventListener("visibilitychange", function () {
@@ -341,8 +374,58 @@ document.addEventListener("visibilitychange", function () {
   if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else if (!raf) raf = requestAnimationFrame(loop);
 });
 
+/* ======================= Bảng đếm ngược ======================= */
+var cdTimer = 0, skew = 0;   /* skew = lệch giữa giờ máy chủ (Google) và đồng hồ máy khách → đếm đúng dù khách chỉnh sai giờ */
+function nowMs() { return Date.now() + skew; }
+function parseTarget(v) {
+  if (v == null || v === "") return 0;
+  if (typeof v === "number") return v > 0 ? v : 0;
+  var x = s(v).trim();
+  if (/^\d{10,}$/.test(x)) return Number(x);
+  var m = x.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?$/);   /* 2027-01-01 00:00 → tính theo giờ VN */
+  if (m) return Date.parse(m[1] + "-" + m[2] + "-" + m[3] + "T" + (m[4] || "00") + ":" + (m[5] || "00") + ":" + (m[6] || "00") + "+07:00") || 0;
+  return Date.parse(x) || 0;
+}
+function pad2(n) { return (n < 10 ? "0" : "") + n; }
+function addCountdown(target, label) {
+  var host = document.getElementById("top");
+  if (!host || !host.parentNode) return;
+  var custom = target !== DEFAULT_TARGET || !!label;
+  var w = mk("section", "dc-cd");
+  w.removeAttribute("aria-hidden"); w.setAttribute("role", "timer");
+  w.innerHTML = '<div class="dc-cd-in"><div class="dc-cd-eyebrow"></div><div class="dc-cd-title"></div>' +
+    '<div class="dc-cd-grid"><div class="dc-cd-t"><b>00</b><span>Ngày</span></div><div class="dc-cd-t"><b>00</b><span>Giờ</span></div><div class="dc-cd-t"><b>00</b><span>Phút</span></div><div class="dc-cd-t"><b>00</b><span>Giây</span></div></div>' +
+    '<div class="dc-cd-sub"></div></div>';
+  host.parentNode.insertBefore(w, host);
+  var eb = w.querySelector(".dc-cd-eyebrow"), tt = w.querySelector(".dc-cd-title"), sb = w.querySelector(".dc-cd-sub"), bs = w.querySelectorAll(".dc-cd-t b");
+  var last = ["", "", "", ""], done = false;
+  eb.textContent = "Đếm ngược";
+  tt.textContent = label || (custom ? "Sự kiện sắp diễn ra" : "Chào đón năm mới 2027");
+  sb.textContent = custom ? "TP DESIGN cùng bạn đếm ngược từng giây 🎆" : "TP DESIGN cùng bạn đếm ngược khoảnh khắc giao thừa 🎆";
+  function tick() {
+    var left = target - nowMs();
+    if (left <= 0) {
+      if (!done) {
+        done = true; w.classList.add("done");
+        eb.textContent = custom ? "Đã đến giờ" : "Happy New Year";
+        tt.textContent = custom ? (label ? label + " — đã bắt đầu!" : "Đã đến giờ!") : "🎆 Chúc mừng năm mới 2027 🎆";
+        sb.textContent = custom ? "Cảm ơn bạn đã đồng hành cùng TP DESIGN 🧧" : "Vạn sự như ý · An khang thịnh vượng · Phát tài phát lộc 🧧";
+        celebrate(left > -5000);   /* đang mở trang đúng lúc giao thừa → bắn loạt pháo hoa */
+      }
+      clearInterval(cdTimer); cdTimer = 0; return;
+    }
+    var v = [Math.floor(left / 864e5), Math.floor(left % 864e5 / 36e5), Math.floor(left % 36e5 / 6e4), Math.floor(left % 6e4 / 1e3)];
+    for (var i = 0; i < 4; i++) {
+      var str = pad2(v[i]);
+      if (str !== last[i]) { last[i] = str; bs[i].textContent = str; if (i === 3 && !LITE) { bs[i].classList.remove("pop"); void bs[i].offsetWidth; bs[i].classList.add("pop"); } }
+    }
+  }
+  tick();
+  if (!done) cdTimer = setInterval(tick, 250);
+}
+
 /* ======================= Áp dụng theme ======================= */
-var cur = null, curMsg = null, orig = { ticker: null, tag: null };
+var cur = null, curSig = null, orig = { ticker: null, tag: null };
 
 function setTexts(cfg, msg) {
   var spans = document.querySelectorAll(".ticker-track span");
@@ -357,30 +440,35 @@ function setTexts(cfg, msg) {
 }
 function teardown() {
   stopFx();
+  if (cdTimer) { clearInterval(cdTimer); cdTimer = 0; }
   Array.prototype.forEach.call(document.querySelectorAll(".dc-el"), function (e) { if (e.parentNode) e.parentNode.removeChild(e); });
 }
-function apply(key, msg) {
-  msg = s(msg).trim();
-  if (key === cur && msg === curMsg) return;
-  cur = key; curMsg = msg;
+function apply(key, msg, ex) {
+  msg = s(msg).trim(); ex = ex || {};
+  var target = key === "countdown" ? (ex.target || DEFAULT_TARGET) : 0, label = s(ex.label).trim();
+  var sig = key + "|" + msg + "|" + target + "|" + label;
+  if (sig === curSig) return;
+  cur = key; curSig = sig;
   injectCSS(); teardown();
-  var cfg = THEMES[key] || null, root = document.documentElement;
-  if (cfg) root.setAttribute("data-theme", key); else root.removeAttribute("data-theme");
+  var cfg = THEMES[key] || null, root = document.documentElement, fx = cfg ? (cfg.look || key) : "";
+  if (cfg) root.setAttribute("data-theme", fx); else root.removeAttribute("data-theme");
   var meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute("content", cfg ? cfg.color : "#060818");
   setTexts(cfg, msg);
 
-  if (key === "noel") {
+  if (fx === "noel") {
     addStars("#ffe9a8");
     addHat(); addBaubles();
     document.body.appendChild(mk("div", "dc-ground"));
     document.body.appendChild(mk("div", "dc-tree", treeSVG()));
     startFx("noel");
-  } else if (key === "tet") {
+  } else if (fx === "tet") {
+    document.body.appendChild(mk("div", "dc-pattern"));
     addStars("#ffd966");
     addLanterns();
     document.body.appendChild(mk("div", "dc-branch", branchSVG()));
     startFx("tet");
+    if (key === "countdown") addCountdown(target, label);
   }
 }
 
@@ -393,20 +481,28 @@ async function refresh() {
   var ctrl = new AbortController(), t = setTimeout(function () { ctrl.abort(); }, 8000);
   try {
     var url = API_THEME + (API_THEME.indexOf("?") > -1 ? "&" : "?") + "t=" + Date.now();
+    var t0 = Date.now();
     var r = await (await fetch(url, { cache: "no-store", signal: ctrl.signal })).json();
+    var t1 = Date.now();
     if (r && r.ok) {
+      if (Number(r.now) > 0) skew = Number(r.now) - (t0 + t1) / 2;
       var key = themeKey(r.mode), msg = s(r.msg).trim();
-      writeCache({ key: key, msg: msg });
-      apply(key, msg);
+      var ex = { target: parseTarget(r.target), label: s(r.label).trim() };
+      writeCache({ key: key, msg: msg, target: ex.target, label: ex.label, skew: skew });
+      apply(key, msg, ex);
     }
   } catch (e) {} finally { clearTimeout(t); }
 }
 
 function init() {
   var q = (location.search.match(/[?&]theme=([^&]+)/) || [])[1];   /* ?theme=noel để xem thử */
-  if (q) { apply(themeKey(decodeURIComponent(q)), ""); return; }
+  if (q) {
+    var cd = (location.search.match(/[?&]cd=(\d+)/) || [])[1];   /* &cd=15 → thử đếm ngược 15 giây */
+    apply(themeKey(decodeURIComponent(q)), "", { target: cd ? Date.now() + Number(cd) * 1000 : 0 });
+    return;
+  }
   var c = readCache();
-  if (c) apply(themeKey(c.key), c.msg);   /* hiện ngay theme lần trước, tránh nháy màu */
+  if (c) { skew = Number(c.skew) || 0; apply(themeKey(c.key), c.msg, { target: c.target, label: c.label }); }   /* hiện ngay theme lần trước, tránh nháy màu */
   refresh();
   setInterval(refresh, POLL_MS);
   document.addEventListener("visibilitychange", function () { if (!document.hidden) refresh(); });
