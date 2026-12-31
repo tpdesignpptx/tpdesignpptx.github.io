@@ -5,7 +5,7 @@
 (function () {
 "use strict";
 
-var API_THEME = "https://script.google.com/macros/s/AKfycbz9Vl12l_O2FLo8UgyMf1SZms2L2eo9ArBSCVwR0HozRWPtNznaqbws_uNAHORuXhB9cQ/exec";   /* URL /exec của Apps Script đọc ô A1 (và B1 nếu muốn dòng chữ riêng) */
+var API_THEME = "https://script.google.com/macros/s/AKfycbx404L5RBWHvbSlvmipPlziUYt-H1lc5n6Ei7Zc4E_0lv-v9gSAu8U9XM30hY7a3YkNPQ/exec";   /* URL /exec của Apps Script đọc ô A1 (và B1 nếu muốn dòng chữ riêng) */
 var CACHE_KEY = "tp_theme_v2";
 var POLL_MS   = 60000;                     /* web tự kiểm tra Sheet mỗi 60 giây */
 
